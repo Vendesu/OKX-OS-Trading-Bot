@@ -49,6 +49,7 @@ function getHeaders(method, path, params = {}) {
     };
 }
 
+// Consistent status mapping with index.js
 function formatTxStatus(status) {
     const statusMap = {
         0: "Processing",
@@ -93,6 +94,11 @@ async function checkTransaction(accountId, orderId) {
 
         console.log("\nFetching transaction details...");
         const response = await fetch(url, { method: "GET", headers });
+        
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        
         const data = await response.json();
 
         if (data.code !== "0") {
@@ -100,45 +106,54 @@ async function checkTransaction(accountId, orderId) {
         }
 
         if (!data.data || data.data.length === 0) {
-            console.log("\nTransaction Status: Processing");
-            console.log(`Order ID: ${orderId}`);
-            console.log("Message: Transaction is still being processed");
-            return;
+            return {
+                status: "Pending",
+                orderId: orderId,
+                message: "Transaction is being processed",
+            };
         }
 
-        const txInfo = formatTransaction(data.data[0]);
-
-        console.log("\nTransaction Details:");
-        console.log("==================");
-        Object.entries(txInfo).forEach(([key, value]) => {
-            console.log(`${key.padEnd(12)}: ${value}`);
-        });
-
-        return data;
+        const tx = data.data[0];
+        return formatTransaction(tx);
     } catch (error) {
-        console.error("\nError fetching transaction:", error.message);
+        console.error("Error checking transaction:", error);
         throw error;
     }
 }
 
 async function main() {
-    const accountId = process.argv[2];
-    const orderId = process.argv[3];
-
-    if (!accountId || !orderId) {
-        console.error("\nError: Missing required parameters");
-        console.error("Usage: node check.js <accountId> <orderId>");
+    const args = process.argv.slice(2);
+    
+    if (args.length !== 2) {
+        console.log("Usage: node check.js <accountId> <orderId>");
+        console.log("Example: node check.js 12345 67890");
         process.exit(1);
     }
 
+    const [accountId, orderId] = args;
+
     try {
-        console.log(`\nChecking transaction: ${orderId}`);
-        console.log(`Account ID: ${accountId}`);
-        await checkTransaction(accountId, orderId);
+        console.log(`Checking transaction status for Account ID: ${accountId}, Order ID: ${orderId}`);
+        
+        const result = await checkTransaction(accountId, orderId);
+        
+        if (result) {
+            console.log("\nTransaction Details:");
+            console.log("==================");
+            Object.entries(result).forEach(([key, value]) => {
+                console.log(`${key}: ${value}`);
+            });
+        } else {
+            console.log("No transaction data found");
+        }
     } catch (error) {
-        console.error("\nScript execution failed:", error.message);
+        console.error("Failed to check transaction:", error.message);
         process.exit(1);
     }
 }
 
-main().catch(console.error);
+if (require.main === module) {
+    main();
+}
+
+module.exports = { checkTransaction, formatTransaction, formatTxStatus };
