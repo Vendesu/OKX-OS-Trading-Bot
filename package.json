@@ -1,15 +1,40 @@
 {
-  "name": "@okx/trading-bot",
-  "version": "1.0.0",
-  "description": "",
+  "name": "@okx/xlayer-trading-bot",
+  "version": "1.1.0",
+  "description": "Bot Trading Telegram untuk jaringan XLayer dengan integrasi OKX Web3 services",
   "main": "index.js",
   "scripts": {
+    "start": "node index.js",
+    "dev": "node index_dev.js",
+    "check": "node check.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node index.js"
+    "lint": "echo \"Linting not configured yet\"",
+    "format": "echo \"Formatting not configured yet\""
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "telegram-bot",
+    "trading-bot",
+    "xlayer",
+    "okx",
+    "ethereum",
+    "web3",
+    "cryptocurrency",
+    "defi"
+  ],
+  "author": "OKX Team",
   "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/okx/js-wallet-sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/okx/js-wallet-sdk/issues"
+  },
+  "homepage": "https://www.okx.com/web3/build/docs/waas/okx-waas-what-is-waas",
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  },
   "dependencies": {
     "@coinbase/coinbase-sdk": "^0.5.0",
     "@okxweb3/coin-ethereum": "^1.0.9",
@@ -25,5 +50,7 @@
     "node-fetch": "^2.7.0",
     "ts-node": "^10.9.2",
     "web3": "^4.12.1"
-  }
+  },
+  "devDependencies": {},
+  "optionalDependencies": {}
 }

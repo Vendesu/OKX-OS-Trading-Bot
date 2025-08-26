@@ -28,17 +28,38 @@ const wallet = new EthWallet();
 const API_BASE_URL = "https://www.okx.com";
 const CHAIN_ID = "196";
 
-// In-memory state management
+// In-memory state management with cleanup
 const userStates = {};
+const USER_STATE_TIMEOUT = 30 * 60 * 1000; // 30 minutes
 
-// Helper function to update user state
+// Helper function to update user state with timestamp
 function updateUserState(user, state) {
-  userStates[user.id] = { ...userStates[user.id], ...state };
+  const userId = user.id || user;
+  if (!userStates[userId]) {
+    userStates[userId] = {};
+  }
+  userStates[userId] = { 
+    ...userStates[userId], 
+    ...state, 
+    lastUpdated: Date.now() 
+  };
 }
 
 function clearUserState(user) {
-  delete userStates[user.id];
+  const userId = user.id || user;
+  delete userStates[userId];
 }
+
+// Cleanup old user states periodically
+setInterval(() => {
+  const now = Date.now();
+  Object.keys(userStates).forEach(userId => {
+    if (userStates[userId].lastUpdated && 
+        (now - userStates[userId].lastUpdated) > USER_STATE_TIMEOUT) {
+      delete userStates[userId];
+    }
+  });
+}, 10 * 60 * 1000); // Check every 10 minutes
 
 // Helper function to generate API request URL
 function getRequestUrl(path, params = {}) {
@@ -49,10 +70,22 @@ function getRequestUrl(path, params = {}) {
   return url.toString();
 }
 
-// Helper function to generate API headers
-function getHeaders(method, path, body = "") {
+// Helper function to generate API headers with proper signature
+function getHeaders(method, path, body = "", params = {}) {
   const timestamp = new Date().toISOString();
-  const signString = timestamp + method.toUpperCase() + path + body;
+  let signString = timestamp + method.toUpperCase() + path;
+  
+  // Add query parameters to signature if present
+  if (Object.keys(params).length > 0) {
+    const queryString = new URLSearchParams(params).toString();
+    signString += "?" + queryString;
+  }
+  
+  // Add body to signature for POST requests
+  if (body && method.toUpperCase() === "POST") {
+    signString += body;
+  }
+
   const signature = crypto
     .createHmac("sha256", process.env.OKX_API_SECRET_KEY)
     .update(signString)
@@ -70,9 +103,25 @@ function getHeaders(method, path, body = "") {
 
 // Helper function to send reply and update message ID
 async function sendReply(ctx, text, options = {}) {
-  const message = await ctx.reply(text, options);
-  updateUserState(ctx.from, { messageId: message.message_id });
-  return message;
+  try {
+    const message = await ctx.reply(text, options);
+    updateUserState(ctx.from, { messageId: message.message_id });
+    return message;
+  } catch (error) {
+    console.error("Error sending reply:", error);
+    throw error;
+  }
+}
+
+// Consistent status mapping
+function getTxStatusText(status) {
+  const statusMap = {
+    0: "Processing",
+    1: "Pending", 
+    2: "Success",
+    3: "Failed",
+  };
+  return statusMap[status] || "Unknown";
 }
 
 async function createWalletAccount(user) {
@@ -103,29 +152,26 @@ async function createWalletAccount(user) {
       addresses: addresses,
     };
 
-    // 4. Make API request with correct endpoint
+    // 4. Make API request with correct endpoint and headers
     const response = await fetch(
       getRequestUrl("/api/v5/wallet/account/create-wallet-account"),
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "OK-ACCESS-KEY": process.env.OKX_API_KEY,
-          "OK-ACCESS-SIGN": getHeaders(
-            "POST",
-            "/api/v5/wallet/account/create-wallet-account",
-            JSON.stringify(createAccountBody),
-          )["OK-ACCESS-SIGN"],
-          "OK-ACCESS-TIMESTAMP": new Date().toISOString(),
-          "OK-ACCESS-PASSPHRASE": process.env.OKX_API_PASSPHRASE,
-          "OK-ACCESS-PROJECT": process.env.OKX_PROJECT_ID,
-        },
+        headers: getHeaders(
+          "POST",
+          "/api/v5/wallet/account/create-wallet-account",
+          JSON.stringify(createAccountBody),
+        ),
         body: JSON.stringify(createAccountBody),
       },
     );
 
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+
     const data = await response.json();
-    console.log("API Response:", JSON.stringify(data, null, 2)); // Add detailed logging
+    console.log("API Response:", JSON.stringify(data, null, 2));
 
     if (data.code !== "0") {
       throw new Error(data.msg || "Failed to create account");
@@ -136,17 +182,13 @@ async function createWalletAccount(user) {
       address: newAddress.address,
       privateKey: privateKey,
       publicKey: newAddress.publicKey,
-      walletAccount: data.data[0].accountId, // Note: changed from walletAccount to accountId
+      walletAccount: data.data[0].accountId,
+      mnemonic: mnemonic, // Store mnemonic for backup
     });
 
-    return data.data[0].accountId; // Return accountId as per API docs
+    return data.data[0].accountId;
   } catch (error) {
     console.error("Failed to create wallet account:", error);
-    // Add more detailed error logging
-    if (error.response) {
-      console.error("Response data:", error.response.data);
-      console.error("Response status:", error.response.status);
-    }
     throw error;
   }
 }
@@ -157,21 +199,27 @@ async function getOrCreateAddress(user) {
     return userStates[user.id].address;
   }
 
-  const mnemonic = bip39.generateMnemonic();
-  const hdPath = await wallet.getDerivedPath({ index: 0 });
-  const privateKey = await wallet.getDerivedPrivateKey({
-    mnemonic,
-    hdPath,
-  });
-  const newAddress = await wallet.getNewAddress({ privateKey });
+  try {
+    const mnemonic = bip39.generateMnemonic();
+    const hdPath = await wallet.getDerivedPath({ index: 0 });
+    const privateKey = await wallet.getDerivedPrivateKey({
+      mnemonic,
+      hdPath,
+    });
+    const newAddress = await wallet.getNewAddress({ privateKey });
 
-  updateUserState(user, {
-    address: newAddress.address,
-    privateKey: privateKey,
-    publicKey: newAddress.publicKey,
-  });
+    updateUserState(user, {
+      address: newAddress.address,
+      privateKey: privateKey,
+      publicKey: newAddress.publicKey,
+      mnemonic: mnemonic,
+    });
 
-  return newAddress.address;
+    return newAddress.address;
+  } catch (error) {
+    console.error("Error creating address:", error);
+    throw error;
+  }
 }
 
 //handleCreateWalletAccount
@@ -233,9 +281,14 @@ bot.command("start", async (ctx) => {
 // Balance check handler
 async function handleCheckBalance(ctx) {
   console.log("Checking balance...");
-  const address = await getOrCreateAddress(ctx.from);
-
   try {
+    const address = await getOrCreateAddress(ctx.from);
+
+    const requestBody = {
+      address,
+      tokenAddresses: [{ chainIndex: CHAIN_ID, tokenAddress: "" }],
+    };
+
     const response = await fetch(
       getRequestUrl("/api/v5/wallet/asset/token-balances-by-address"),
       {
@@ -243,17 +296,15 @@ async function handleCheckBalance(ctx) {
         headers: getHeaders(
           "POST",
           "/api/v5/wallet/asset/token-balances-by-address",
-          JSON.stringify({
-            address,
-            tokenAddresses: [{ chainIndex: CHAIN_ID, tokenAddress: "" }],
-          }),
+          JSON.stringify(requestBody),
         ),
-        body: JSON.stringify({
-          address,
-          tokenAddresses: [{ chainIndex: CHAIN_ID, tokenAddress: "" }],
-        }),
+        body: JSON.stringify(requestBody),
       },
     );
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
 
     const data = await response.json();
     console.log("Balance API Response:", JSON.stringify(data, null, 2));
@@ -285,26 +336,36 @@ async function handleCheckBalance(ctx) {
 // Deposit handler
 async function handleDeposit(ctx) {
   console.log("Processing deposit request...");
-  const address = await getOrCreateAddress(ctx.from);
+  try {
+    const address = await getOrCreateAddress(ctx.from);
 
-  await sendReply(
-    ctx,
-    "_Note: Make sure to deposit only to this address on the XLayer network!_",
-    { parse_mode: "Markdown" },
-  );
-  await sendReply(ctx, "Please send your OKB to the following address:");
-  await sendReply(ctx, `\`${address}\``, { parse_mode: "Markdown" });
+    await sendReply(
+      ctx,
+      "_Note: Make sure to deposit only to this address on the XLayer network!_",
+      { parse_mode: "Markdown" },
+    );
+    await sendReply(ctx, "Please send your OKB to the following address:");
+    await sendReply(ctx, `\`${address}\``, { parse_mode: "Markdown" });
+  } catch (error) {
+    console.error("Deposit handler error:", error);
+    await ctx.reply("An error occurred while processing deposit request.");
+  }
 }
 
 // Withdrawal flow handlers
 async function handleWithdrawalRequest(ctx) {
   console.log("Starting withdrawal flow...");
-  updateUserState(ctx.from, { withdrawalRequested: true });
-  await sendReply(
-    ctx,
-    "Please respond with the amount of OKB you want to withdraw.",
-    { reply_markup: { force_reply: true } },
-  );
+  try {
+    updateUserState(ctx.from, { withdrawalRequested: true });
+    await sendReply(
+      ctx,
+      "Please respond with the amount of OKB you want to withdraw.",
+      { reply_markup: { force_reply: true } },
+    );
+  } catch (error) {
+    console.error("Withdrawal request error:", error);
+    await ctx.reply("An error occurred while starting withdrawal process.");
+  }
 }
 
 async function handleWithdrawal(ctx) {
@@ -344,6 +405,13 @@ async function handleWithdrawal(ctx) {
     console.log(`Amount in wei: ${weiAmount.toString()}`);
 
     // Get transaction info
+    const signInfoBody = {
+      chainIndex: CHAIN_ID,
+      fromAddr: userState.address,
+      toAddr: destination,
+      txAmount: weiAmount.toString(),
+    };
+
     const signInfoResponse = await fetch(
       getRequestUrl("/api/v5/wallet/pre-transaction/sign-info"),
       {
@@ -351,21 +419,15 @@ async function handleWithdrawal(ctx) {
         headers: getHeaders(
           "POST",
           "/api/v5/wallet/pre-transaction/sign-info",
-          JSON.stringify({
-            chainIndex: CHAIN_ID,
-            fromAddr: userState.address,
-            toAddr: destination,
-            txAmount: weiAmount.toString(),
-          }),
+          JSON.stringify(signInfoBody),
         ),
-        body: JSON.stringify({
-          chainIndex: CHAIN_ID,
-          fromAddr: userState.address,
-          toAddr: destination,
-          txAmount: weiAmount.toString(),
-        }),
+        body: JSON.stringify(signInfoBody),
       },
     );
+
+    if (!signInfoResponse.ok) {
+      throw new Error(`HTTP ${signInfoResponse.status}: ${signInfoResponse.statusText}`);
+    }
 
     const signInfoData = await signInfoResponse.json();
     console.log("Sign info response:", signInfoData);
@@ -397,6 +459,12 @@ async function handleWithdrawal(ctx) {
 
     console.log("Transaction signed successfully");
 
+    const broadcastBody = {
+      signedTx,
+      chainIndex: CHAIN_ID,
+      address: userState.address,
+    };
+
     const broadcastResponse = await fetch(
       getRequestUrl("/api/v5/wallet/pre-transaction/broadcast-transaction"),
       {
@@ -404,19 +472,15 @@ async function handleWithdrawal(ctx) {
         headers: getHeaders(
           "POST",
           "/api/v5/wallet/pre-transaction/broadcast-transaction",
-          JSON.stringify({
-            signedTx,
-            chainIndex: CHAIN_ID,
-            address: userState.address,
-          }),
+          JSON.stringify(broadcastBody),
         ),
-        body: JSON.stringify({
-          signedTx,
-          chainIndex: CHAIN_ID,
-          address: userState.address,
-        }),
+        body: JSON.stringify(broadcastBody),
       },
     );
+
+    if (!broadcastResponse.ok) {
+      throw new Error(`HTTP ${broadcastResponse.status}: ${broadcastResponse.statusText}`);
+    }
 
     const broadcastData = await broadcastResponse.json();
     console.log("Broadcast response:", broadcastData);
@@ -459,46 +523,50 @@ async function handleWithdrawal(ctx) {
   }
 }
 
-// // Export private key handler
+// Export private key handler
 async function handleExportKey(ctx) {
   console.log("Processing key export request...");
-  const userState = userStates[ctx.from.id];
+  try {
+    const userState = userStates[ctx.from.id];
 
-  if (userState?.privateKey) {
-    await sendReply(
-      ctx,
-      "Your private key will be in the next message. Do NOT share it with anyone, and make sure you store it in a safe place.",
-    );
-    await sendReply(ctx, `\`${userState.privateKey}\``, {
-      parse_mode: "Markdown",
-    });
-  } else {
-    await ctx.reply(
-      "No wallet found for this user. Please start a new session.",
-    );
+    if (userState?.privateKey) {
+      await sendReply(
+        ctx,
+        "Your private key will be in the next message. Do NOT share it with anyone, and make sure you store it in a safe place.",
+      );
+      await sendReply(ctx, `\`${userState.privateKey}\``, {
+        parse_mode: "Markdown",
+      });
+      
+      // Also show mnemonic if available
+      if (userState.mnemonic) {
+        await sendReply(
+          ctx,
+          "Your mnemonic phrase (backup):",
+        );
+        await sendReply(ctx, `\`${userState.mnemonic}\``, {
+          parse_mode: "Markdown",
+        });
+      }
+    } else {
+      await ctx.reply(
+        "No wallet found for this user. Please start a new session.",
+      );
+    }
+  } catch (error) {
+    console.error("Export key error:", error);
+    await ctx.reply("An error occurred while exporting your keys.");
   }
-}
-
-// Add these new helper functions and handlers
-
-// Correct status mapping according to the docs
-function getTxStatusText(status) {
-  const statusMap = {
-    1: "Pending", // Changed from 0 to 1
-    2: "Success", // Changed from 1 to 2
-    3: "Failed", // Changed from 2 to 3
-  };
-  return statusMap[status] || "Unknown";
 }
 
 async function getTransactionStatus(accountId, orderId) {
   try {
     // Construct params according to docs
     const params = {
-      accountId, // Either address or accountId is required
+      accountId,
       chainIndex: CHAIN_ID,
       orderId,
-      limit: "20", // Optional, default 20, max 100
+      limit: "20",
     };
 
     const queryParams = new URLSearchParams(params).toString();
@@ -509,15 +577,19 @@ async function getTransactionStatus(accountId, orderId) {
 
     const response = await fetch(`${url}?${queryParams}`, {
       method: "GET",
-      headers: getHeaders("GET", `${path}?${queryParams}`),
+      headers: getHeaders("GET", `${path}?${queryParams}`, "", params),
     });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
 
     const data = await response.json();
     console.log("Status API Response:", JSON.stringify(data, null, 2));
 
     if (data.code === "0" && (!data.data || data.data.length === 0)) {
       return {
-        status: "Pending", // Changed from "Transaction Not Found" to "Pending"
+        status: "Pending",
         orderId: orderId,
         txHash: "Awaiting confirmation",
         message: "Transaction is being processed",
@@ -550,6 +622,7 @@ async function getTransactionStatus(accountId, orderId) {
     throw error;
   }
 }
+
 async function handleCheckStatus(ctx) {
   try {
     const userState = userStates[ctx.from.id];
@@ -614,13 +687,20 @@ async function handleCheckStatus(ctx) {
     );
   }
 }
+
 // Pin message handler
 async function handlePinMessage(ctx) {
   console.log("Attempting to pin message...");
   try {
+    const userState = userStates[ctx.from.id];
+    if (!userState?.messageId) {
+      await ctx.reply("No message to pin. Please use the bot first.");
+      return;
+    }
+
     await ctx.api.pinChatMessage(
       ctx.chat.id,
-      userStates[ctx.from.id].messageId,
+      userState.messageId,
     );
     await ctx.reply("Message pinned successfully!");
   } catch (error) {
@@ -644,28 +724,38 @@ const callbackHandlers = {
 
 // Handle callback queries
 bot.on("callback_query:data", async (ctx) => {
-  const handler = callbackHandlers[ctx.callbackQuery.data];
-  if (handler) {
-    console.log(`Executing callback handler: ${ctx.callbackQuery.data}`);
-    await ctx.answerCallbackQuery();
-    await handler(ctx);
-  } else {
-    console.log(`Unknown callback received: ${ctx.callbackQuery.data}`);
-    await ctx.reply("Unknown button clicked!");
-  }
+  try {
+    const handler = callbackHandlers[ctx.callbackQuery.data];
+    if (handler) {
+      console.log(`Executing callback handler: ${ctx.callbackQuery.data}`);
+      await ctx.answerCallbackQuery();
+      await handler(ctx);
+    } else {
+      console.log(`Unknown callback received: ${ctx.callbackQuery.data}`);
+      await ctx.reply("Unknown button clicked!");
+    }
 
-  console.log(
-    `User interaction - ID: ${ctx.from.id}, Username: ${ctx.from.username}, First Name: ${ctx.from.first_name}`,
-  );
+    console.log(
+      `User interaction - ID: ${ctx.from.id}, Username: ${ctx.from.username}, First Name: ${ctx.from.first_name}`,
+    );
+  } catch (error) {
+    console.error("Callback handler error:", error);
+    await ctx.reply("An error occurred while processing your request.");
+  }
 });
 
 // Handle text messages for withdrawal flow
 bot.on("message:text", async (ctx) => {
-  const userState = userStates[ctx.from.id] || {};
-  const messageId = ctx.message?.reply_to_message?.message_id;
+  try {
+    const userState = userStates[ctx.from.id] || {};
+    const messageId = ctx.message?.reply_to_message?.message_id;
 
-  if (userState.withdrawalRequested && messageId === userState.messageId) {
-    await handleWithdrawal(ctx);
+    if (userState.withdrawalRequested && messageId === userState.messageId) {
+      await handleWithdrawal(ctx);
+    }
+  } catch (error) {
+    console.error("Text message handler error:", error);
+    await ctx.reply("An error occurred while processing your message.");
   }
 });
 
