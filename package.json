@@ -1,7 +1,7 @@
 {
   "name": "@okx/xlayer-trading-bot",
-  "version": "1.1.0",
-  "description": "Bot Trading Telegram untuk jaringan XLayer dengan integrasi OKX Web3 services",
+  "version": "1.2.0",
+  "description": "Bot Trading Telegram Advanced untuk jaringan XLayer dengan fitur trading komprehensif",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
@@ -9,7 +9,8 @@
     "check": "node check.js",
     "test": "echo \"Error: no test specified\" && exit 1",
     "lint": "echo \"Linting not configured yet\"",
-    "format": "echo \"Formatting not configured yet\""
+    "format": "echo \"Formatting not configured yet\"",
+    "trading": "node trading_engine.js"
   },
   "keywords": [
     "telegram-bot",
@@ -19,7 +20,11 @@
     "ethereum",
     "web3",
     "cryptocurrency",
-    "defi"
+    "defi",
+    "automated-trading",
+    "portfolio-management",
+    "price-alerts",
+    "technical-analysis"
   ],
   "author": "OKX Team",
   "license": "ISC",
@@ -49,7 +54,14 @@
     "grammy": "^1.29.0",
     "node-fetch": "^2.7.0",
     "ts-node": "^10.9.2",
-    "web3": "^4.12.1"
+    "web3": "^4.12.1",
+    "technicalindicators": "^3.1.0",
+    "ws": "^8.14.2",
+    "node-cron": "^3.0.3",
+    "lodash": "^4.17.21",
+    "moment": "^2.29.4",
+    "chart.js": "^4.4.0",
+    "canvas": "^2.11.2"
   },
   "devDependencies": {},
   "optionalDependencies": {}

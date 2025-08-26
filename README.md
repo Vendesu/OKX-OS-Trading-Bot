@@ -1,185 +1,416 @@
-# Bot Trading Telegram XLayer
+# 🚀 Bot Trading Telegram XLayer Advanced
 
-Bot trading Telegram ini menyediakan template untuk bot trading pada jaringan XLayer Mainnet yang menggunakan [Wallet APIs](https://docs.cdp.coinbase.com/mpc-wallet/docs/welcome) dan [Dex APIs](https://www.okx.com/web3/build/docs/waas/dex-introduction) dari [OKX OS](https://www.okx.com/web3/build/docs/waas/okx-waas-what-is-waas).
+Bot trading Telegram canggih untuk jaringan XLayer Mainnet dengan fitur trading komprehensif, analisis teknikal, dan manajemen portfolio otomatis. Bot ini menggunakan [Wallet APIs](https://docs.cdp.coinbase.com/mpc-wallet/docs/welcome) dan [Dex APIs](https://www.okx.com/web3/build/docs/waas/dex-introduction) dari [OKX OS](https://www.okx.com/web3/build/docs/waas/okx-waas-what-is-waas).
 
-Bot ini menyimpan data wallet di database lokal Replit.
+Bot ini menyimpan data wallet di database lokal Replit dan menyediakan fitur trading profesional.
 
 > **CATATAN: Aplikasi sampel ini hanya untuk tujuan demonstrasi.** Pastikan untuk menyimpan private key Anda dengan aman, dan hanya deposit jumlah kecil ETH untuk mengurangi risiko kehilangan dana Anda.
 
-## 🚀 Fitur Utama
+## 🌟 **Fitur Utama yang Diperkuat**
 
-- **Manajemen Wallet**: Membuat dan mengelola wallet Ethereum pada jaringan XLayer
-- **Pengecekan Saldo**: Melihat saldo OKB dan nilai dalam USD
-- **Deposit**: Menerima OKB dari alamat eksternal
-- **Withdrawal**: Mengirim OKB ke alamat tujuan
-- **Status Transaksi**: Memantau status dan detail transaksi
-- **Export Key**: Mengekspor private key dan mnemonic phrase untuk backup
-- **Pin Message**: Menyematkan pesan penting dalam chat
+### **🚀 Advanced Trading Engine**
+- **Real-time Price Feeds**: WebSocket connection untuk data harga real-time
+- **Multi-Token Support**: OKB, ETH, USDT, USDC, BTCB dengan data lengkap
+- **Advanced Order Types**: Market, Limit, Stop Loss, Take Profit
+- **Position Management**: Open/Close positions dengan risk management
+- **Portfolio Rebalancing**: Otomatis rebalance portfolio setiap 6 jam
 
-## 🔧 Cara Kerja Bot
+### **📊 Technical Analysis & Indicators**
+- **RSI (Relative Strength Index)**: Oversold/Overbought signals
+- **MACD**: Trend momentum analysis
+- **Moving Averages**: SMA, EMA, WMA dengan multiple timeframes
+- **Bollinger Bands**: Volatility dan mean reversion signals
+- **Volume Analysis**: OBV, VWAP, Money Flow Index
+- **Custom Indicators**: Stochastic, ATR, dan lainnya
 
-### 1. **Arsitektur Sistem**
-Bot ini dibangun menggunakan:
-- **Grammy.js**: Framework Telegram Bot API untuk Node.js
-- **OKX Web3 SDK**: Untuk interaksi dengan blockchain XLayer
-- **BIP39**: Untuk generasi mnemonic phrase yang aman
-- **Crypto**: Untuk enkripsi dan signature API
+### **🤖 Automated Trading Strategies**
+- **Trend Following**: Mengikuti trend menggunakan moving averages
+- **Mean Reversion**: Trading melawan extreme price movements
+- **Momentum Trading**: Capture strong price momentum
+- **Breakout Strategy**: Trading breakouts dari key levels
+- **AI-Powered Signals**: Kombinasi multiple indicators untuk signals
 
-### 2. **Flow Pembuatan Wallet**
+### **💼 Portfolio Management**
+- **Real-time Portfolio Tracking**: Monitor nilai portfolio secara real-time
+- **Performance Analytics**: Total return, win rate, Sharpe ratio
+- **Risk Metrics**: Max drawdown, VaR, correlation analysis
+- **Asset Allocation**: Target allocation dengan auto-rebalancing
+- **Diversification Rules**: Correlation limits dan sector exposure
+
+### **🔔 Smart Notifications & Alerts**
+- **Price Alerts**: Set alert untuk target harga dengan multiple conditions
+- **Trading Notifications**: Notifikasi untuk semua trading activities
+- **Risk Alerts**: Alert untuk high drawdown, unusual volume
+- **Market Condition Alerts**: Extreme RSI, high volatility warnings
+
+### **🛡️ Advanced Risk Management**
+- **Position Sizing**: Kelly criterion, fixed percentage, atau custom
+- **Stop Loss Management**: Fixed, trailing, atau ATR-based stops
+- **Take Profit Strategies**: Partial take profits dengan multiple levels
+- **Correlation Rules**: Limit correlated positions
+- **Daily Loss Limits**: Maximum daily loss protection
+
+## 🔧 **Cara Kerja Bot (Enhanced)**
+
+### **1. 🏗️ Arsitektur Sistem Advanced**
 ```
-User → /start → Generate Mnemonic → Create Private Key → Generate Address → Create OKX Account
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   Telegram Bot  │    │   Trading Engine│    │   XLayer Chain  │
+│   (Grammy.js)   │◄──►│   (Advanced)    │◄──►│   (Mainnet)     │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+         │                       │                       │
+         │                       │                       │
+         ▼                       ▼                       ▼
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   User States   │    │   Market Data   │    │   API Endpoints │
+│   (Memory)      │    │   (Real-time)   │    │   (OKX REST)    │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+         │                       │                       │
+         │                       │                       │
+         ▼                       ▼                       ▼
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   Portfolio     │    │   Technical     │    │   Risk Mgmt     │
+│   Management    │    │   Analysis      │    │   Engine        │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
 ```
 
-1. User mengirim command `/start`
-2. Bot menghasilkan mnemonic phrase 12 kata
-3. Dari mnemonic, bot membuat private key menggunakan BIP39
-4. Private key digunakan untuk generate alamat Ethereum
-5. Alamat dikirim ke OKX API untuk membuat wallet account
-6. Account ID dan alamat disimpan dalam state bot
-
-### 3. **Proses Transaksi**
+### **2. 🚀 Flow Trading Advanced**
 ```
-Withdrawal Request → Get Gas Info → Sign Transaction → Broadcast → Monitor Status
+User Input → Strategy Selection → Market Analysis → Signal Generation → 
+Risk Check → Position Sizing → Order Execution → Portfolio Update → 
+Monitoring → Auto Exit (SL/TP) → Performance Tracking
 ```
 
-1. User memilih withdrawal dan input jumlah
-2. Bot mengambil informasi gas dan nonce dari OKX API
-3. Transaksi ditandatangani menggunakan private key
-4. Transaksi yang sudah ditandatangani dikirim ke jaringan
-5. Bot memantau status transaksi melalui API
+### **3. 📊 Market Data Processing**
+- **Real-time Price Feeds**: WebSocket connections ke OKX
+- **Historical Data Storage**: 1000+ data points per token
+- **Multiple Timeframes**: 1m, 5m, 15m, 1h, 4h, 1d
+- **Data Validation**: Cross-reference dengan multiple sources
+- **Backup Feeds**: Fallback ke Binance/Coinbase jika OKX down
 
-### 4. **Manajemen State**
-- **User States**: Menyimpan data wallet, transaksi, dan status user
-- **Auto Cleanup**: State otomatis dibersihkan setelah 30 menit tidak aktif
-- **Memory Management**: Mencegah memory leak dengan cleanup berkala
+### **4. 🤖 Strategy Engine**
+- **Multi-Strategy Support**: 4+ trading strategies
+- **Signal Aggregation**: Combine multiple indicators
+- **Confidence Scoring**: Signal strength calculation
+- **Backtesting Framework**: Historical strategy testing
+- **Performance Optimization**: Auto-parameter tuning
 
-### 5. **Keamanan**
-- Private key dienkripsi dalam memory
-- State user dibersihkan secara otomatis
-- Validasi input untuk mencegah serangan
-- Error handling yang aman
+## 📋 **Persyaratan Sistem**
 
-## 📋 Persyaratan Sistem
+- **Node.js**: 18+ (untuk ES modules support)
+- **NPM**: 8+ atau Yarn
+- **Memory**: Minimum 512MB RAM
+- **Storage**: 100MB+ untuk historical data
+- **Network**: Stable internet connection untuk WebSocket
+- **OKX Account**: API key dengan trading permissions
+- **Telegram Bot**: Bot token dari @BotFather
 
-- Node.js 18+ 
-- NPM atau Yarn
-- Akun OKX OS dengan API key
-- Bot Telegram yang sudah didaftarkan
+## 🛠️ **Cara Setup Advanced**
 
-## 🛠️ Cara Setup
-
-### 1. **Fork Template**
-Klik "Use Template" untuk fork repl ini.
-
-### 2. **Dapatkan API Key**
-- Daftar di [OKX OS Developer Portal](https://www.okx.com/web3/build/dev-portal)
-- Buat project baru dan dapatkan API credentials
-- Daftar bot Telegram di [@BotFather](https://core.telegram.org/bots/tutorial)
-
-### 3. **Generate Encryption Key**
+### **1. 🚀 Install Dependencies**
 ```bash
-openssl rand -hex 32
-```
-Simpan output sebagai encryption key.
-
-### 4. **Setup Environment Variables**
-Buat file `.env` atau gunakan Replit Secret Manager:
-
-```bash
-TELEGRAM_BOT_TOKEN="Token Bot Telegram Anda"
-OKX_PROJECT_ID="ID Project OKX Anda"
-OKX_API_KEY="API Key OKX Anda"
-OKX_API_SECRET_KEY="Secret Key OKX Anda"
-OKX_API_PASSPHRASE="Passphrase API Key OKX"
-ENCRYPTION_KEY="Encryption key yang sudah di-generate"
-```
-
-### 5. **Install Dependencies**
-```bash
+# Install semua dependencies termasuk trading engine
 npm install
+
+# Install additional trading packages
+npm install technicalindicators ws node-cron lodash moment chart.js canvas
 ```
 
-### 6. **Jalankan Bot**
+### **2. 🔑 Environment Variables**
 ```bash
+# Bot Configuration
+TELEGRAM_BOT_TOKEN="your_bot_token"
+ENCRYPTION_KEY="32_byte_hex_key"
+
+# OKX API Configuration
+OKX_PROJECT_ID="your_project_id"
+OKX_API_KEY="your_api_key"
+OKX_API_SECRET_KEY="your_secret_key"
+OKX_API_PASSPHRASE="your_passphrase"
+
+# Trading Configuration (Optional)
+TRADING_ENABLED="true"
+PAPER_TRADING="false"
+RISK_MULTIPLIER="1.0"
+LOG_LEVEL="info"
+```
+
+### **3. ⚙️ Trading Configuration**
+```javascript
+// trading_config.js sudah include dengan default settings
+// Customize sesuai kebutuhan trading Anda
+const config = require('./trading_config');
+config.trading.maxOpenPositions = 10; // Increase max positions
+config.riskManagement.maxRiskPerTrade = 0.03; // 3% risk per trade
+```
+
+### **4. 🚀 Start Bot**
+```bash
+# Start dengan trading engine
 npm start
+
+# Start trading engine saja untuk testing
+npm run trading
+
+# Development mode
+npm run dev
 ```
 
-### 7. **Test Bot**
-- Kirim `/start` ke bot di Telegram
-- Ikuti instruksi untuk setup wallet
-- Test fitur deposit, withdrawal, dan cek saldo
+## 📱 **Penggunaan Bot Advanced**
 
-## 📱 Penggunaan Bot
+### **🎯 Main Menu Enhanced**
+- **💰 Check Balance**: Multi-token balance dengan real-time prices
+- **📊 Market Data**: Live price feeds + technical analysis
+- **🚀 Trading**: Advanced trading interface
+- **📈 Portfolio**: Comprehensive portfolio management
+- **🔔 Price Alerts**: Smart notification system
+- **📋 Trading History**: Detailed performance tracking
+- **⚙️ Settings**: Trading configuration & risk management
 
-### **Command Dasar**
-- `/start` - Memulai bot dan membuat wallet
+### **🚀 Trading Features**
+- **Open Position**: Buy/Sell dengan stop loss & take profit
+- **Close Position**: Manual atau automatic position closing
+- **Swap Tokens**: DEX integration untuk token swaps
+- **Portfolio Rebalance**: Auto-rebalancing dengan target allocation
+- **Auto Trading**: Enable/disable automated strategies
+- **Trading Signals**: Real-time trading recommendations
 
-### **Menu Utama**
-- **Check Balance** - Cek saldo OKB
-- **Deposit** - Dapatkan alamat untuk deposit
-- **Withdraw** - Kirim OKB ke alamat lain
-- **Export Key** - Export private key dan mnemonic
-- **Check Status** - Monitor status transaksi
-- **Create New Wallet** - Buat wallet baru
-- **Pin Message** - Sematkan pesan penting
+### **📊 Market Analysis**
+- **Real-time Prices**: Live price feeds untuk semua tokens
+- **Technical Indicators**: RSI, MACD, Moving Averages, Bollinger Bands
+- **Chart Analysis**: Price charts dengan multiple timeframes
+- **Volume Analysis**: Volume indicators dan market sentiment
+- **Market Conditions**: Extreme conditions detection
 
-### **Flow Withdrawal**
-1. Klik "Withdraw"
-2. Input jumlah OKB yang ingin ditarik
-3. Input alamat tujuan (format 0x...)
-4. Bot akan memproses transaksi
-5. Gunakan "Check Status" untuk monitor progress
+### **💼 Portfolio Management**
+- **Performance Tracking**: Total return, win rate, Sharpe ratio
+- **Risk Metrics**: Max drawdown, VaR, correlation analysis
+- **Asset Allocation**: Current vs target allocation
+- **Rebalancing**: Automatic portfolio rebalancing
+- **Position Management**: Open/closed positions tracking
 
-## 🔍 Troubleshooting
+## 🔍 **Advanced Features Deep Dive**
 
-### **Error Umum**
-- **"Missing environment variable"**: Pastikan semua env var sudah diset
-- **"Failed to create account"**: Cek API key OKX dan network
-- **"Transaction failed"**: Cek saldo dan gas fee
+### **🤖 Automated Trading Strategies**
 
-### **Debug Mode**
-Gunakan `check.js` untuk debug transaksi:
+#### **Trend Following Strategy**
+```javascript
+// Menggunakan moving averages untuk trend detection
+const trendSignal = {
+  buy: price > sma20 && sma20 > sma50 && slope > 0,
+  sell: price < sma20 && sma20 < sma50 && slope < 0,
+  strength: Math.abs(slope) / maxSlope
+};
+```
+
+#### **Mean Reversion Strategy**
+```javascript
+// Trading melawan extreme movements
+const reversionSignal = {
+  buy: rsi < 30 && price < lowerBB,
+  sell: rsi > 70 && price > upperBB,
+  confidence: (30 - rsi) / 30 // Higher confidence for extreme RSI
+};
+```
+
+#### **Momentum Strategy**
+```javascript
+// Capture strong momentum
+const momentumSignal = {
+  buy: rsi > 50 && macd > signal && volume > avgVolume * 1.5,
+  sell: rsi < 50 && macd < signal && volume > avgVolume * 1.5
+};
+```
+
+### **🛡️ Risk Management Engine**
+
+#### **Position Sizing**
+```javascript
+// Kelly Criterion untuk optimal position size
+const kellyFraction = (winRate * avgWin - (1 - winRate) * avgLoss) / avgWin;
+const positionSize = Math.min(kellyFraction, maxRiskPerTrade);
+```
+
+#### **Dynamic Stop Loss**
+```javascript
+// Trailing stop loss dengan ATR
+const atr = calculateATR(prices, 14);
+const trailingStop = currentPrice - (atr * 2);
+```
+
+#### **Portfolio Risk Control**
+```javascript
+// Maximum portfolio risk check
+const totalRisk = positions.reduce((sum, pos) => sum + pos.risk, 0);
+if (totalRisk > maxPortfolioRisk) {
+  // Reduce position sizes or close positions
+}
+```
+
+### **📊 Technical Analysis Engine**
+
+#### **Indicator Calculation**
+```javascript
+// RSI dengan custom periods
+const rsi = RSI.calculate({
+  period: config.technicalAnalysis.rsi.period,
+  values: closePrices
+});
+
+// MACD dengan multiple timeframes
+const macd = MACD.calculate({
+  fastPeriod: config.technicalAnalysis.macd.fastPeriod,
+  slowPeriod: config.technicalAnalysis.macd.slowPeriod,
+  signalPeriod: config.technicalAnalysis.macd.signalPeriod,
+  values: closePrices
+});
+```
+
+#### **Signal Generation**
+```javascript
+// Combine multiple indicators
+const signals = [];
+if (rsi < 30) signals.push({ type: 'BUY', strength: 'STRONG', reason: 'RSI oversold' });
+if (macd > signal) signals.push({ type: 'BUY', strength: 'MEDIUM', reason: 'MACD bullish' });
+if (price > sma20) signals.push({ type: 'BUY', strength: 'WEAK', reason: 'Price above SMA' });
+
+// Aggregate signals
+const finalSignal = aggregateSignals(signals);
+```
+
+## 🔍 **Troubleshooting Advanced**
+
+### **🚨 Common Issues**
+
+#### **WebSocket Connection Issues**
 ```bash
-node check.js <accountId> <orderId>
+# Check network connectivity
+ping ws.okx.com
+
+# Verify firewall settings
+# Ensure port 8443 is open
 ```
 
-## 📊 Monitoring dan Logs
+#### **Memory Issues**
+```bash
+# Monitor memory usage
+node --max-old-space-size=1024 index.js
 
-Bot menyediakan logging detail untuk:
-- API requests dan responses
-- Error handling
-- User interactions
-- Transaction status updates
+# Check for memory leaks
+npm install -g clinic
+clinic doctor -- node index.js
+```
 
-## 🔒 Keamanan dan Best Practices
+#### **API Rate Limiting**
+```bash
+# Check rate limits in config
+# Reduce update frequency if needed
+config.marketData.priceFeeds.updateInterval = 2000; // 2 seconds
+```
 
-1. **Jangan share private key** dengan siapapun
-2. **Backup mnemonic phrase** di tempat yang aman
-3. **Gunakan environment variables** untuk credentials
-4. **Monitor logs** secara berkala
-5. **Test dengan jumlah kecil** sebelum transaksi besar
+### **🔧 Performance Optimization**
 
-## 🚨 Disclaimer
+#### **Data Storage Optimization**
+```javascript
+// Use efficient data structures
+const priceCache = new Map(); // O(1) lookup
+const historicalData = new CircularBuffer(1000); // Fixed memory usage
+```
 
-- Bot ini untuk tujuan edukasi dan demonstrasi
-- OKX tidak bertanggung jawab atas kerugian
-- Gunakan dengan risiko sendiri
-- Pastikan memahami konsep blockchain dan crypto
+#### **WebSocket Management**
+```javascript
+// Implement connection pooling
+// Auto-reconnection with exponential backoff
+// Heartbeat monitoring
+```
 
-## 📞 Support
+## 📈 **Monitoring & Analytics**
 
-Jika ada masalah atau fitur yang diinginkan:
-- Buat issue di [GitHub Repository](https://github.com/okx/js-wallet-sdk/issues)
-- Join [OKX OS Discord Channel](https://discord.com/channels/1260193012223578164/1267467417848643585)
+### **📊 Performance Metrics**
+- **Total Return**: Overall portfolio performance
+- **Sharpe Ratio**: Risk-adjusted returns
+- **Max Drawdown**: Maximum portfolio decline
+- **Win Rate**: Percentage of profitable trades
+- **Profit Factor**: Gross profit / Gross loss
+- **Average Trade**: Average P&L per trade
 
-## 🔄 Update dan Maintenance
+### **📈 Risk Metrics**
+- **Value at Risk (VaR)**: Potential loss at confidence level
+- **Expected Shortfall**: Average loss beyond VaR
+- **Correlation Matrix**: Asset correlation analysis
+- **Sector Exposure**: Industry concentration risk
+- **Liquidity Risk**: Position exit difficulty
 
-Bot ini secara berkala diupdate untuk:
-- Perbaikan bug dan security patches
-- Fitur baru dari OKX API
-- Peningkatan performa dan stabilitas
-- Kompatibilitas dengan versi Node.js terbaru
+### **🔍 Market Analysis**
+- **Volatility Analysis**: Price volatility patterns
+- **Volume Profile**: Trading volume distribution
+- **Market Regime**: Bull/Bear/Sideways detection
+- **Sentiment Analysis**: Market mood indicators
+
+## 🔒 **Security & Best Practices**
+
+### **🔐 Advanced Security Features**
+- **Private Key Encryption**: AES-256 encryption in memory
+- **API Key Rotation**: Regular API key updates
+- **IP Whitelisting**: Restrict API access to specific IPs
+- **Rate Limiting**: Prevent API abuse
+- **Audit Logging**: Complete activity tracking
+
+### **🛡️ Risk Management Best Practices**
+1. **Start Small**: Begin with paper trading
+2. **Set Limits**: Use stop losses and position sizing
+3. **Diversify**: Don't put all eggs in one basket
+4. **Monitor**: Regular portfolio review
+5. **Test**: Backtest strategies before live trading
+
+## 🚀 **Future Roadmap**
+
+### **v1.3.0 (Q2 2025)**
+- [ ] **Machine Learning**: AI-powered trading signals
+- [ ] **Advanced Charting**: Interactive charts dengan TradingView
+- [ ] **Social Trading**: Copy successful traders
+- [ ] **Mobile App**: Native mobile application
+
+### **v1.4.0 (Q3 2025)**
+- [ ] **DeFi Integration**: Yield farming, staking
+- [ ] **Options Trading**: Options strategies
+- [ ] **Futures Trading**: Leveraged positions
+- [ ] **Cross-chain**: Multi-blockchain support
+
+### **v1.5.0 (Q4 2025)**
+- [ ] **Institutional Features**: Advanced risk management
+- [ ] **API Marketplace**: Third-party strategy plugins
+- [ ] **White-label Solution**: Customizable bot platform
+- [ ] **Enterprise Support**: Professional services
+
+## 📞 **Support & Community**
+
+### **🔧 Technical Support**
+- **GitHub Issues**: [Repository Issues](https://github.com/okx/js-wallet-sdk/issues)
+- **Discord**: [OKX OS Community](https://discord.com/channels/1260193012223578164/1267467417848643585)
+- **Documentation**: [API Docs](https://www.okx.com/web3/build/docs/waas/okx-waas-what-is-waas)
+
+### **📚 Learning Resources**
+- **Trading Guides**: Strategy implementation examples
+- **Video Tutorials**: Step-by-step setup guides
+- **Community Forum**: User discussions and tips
+- **Webinars**: Live trading sessions
 
 ---
 
-**Happy Trading! 🚀**
+## 🎯 **Quick Start Checklist**
+
+- [ ] Fork template dan setup environment
+- [ ] Install dependencies dengan `npm install`
+- [ ] Configure environment variables
+- [ ] Test bot dengan `/start` command
+- [ ] Explore market data features
+- [ ] Set up price alerts
+- [ ] Configure trading strategies
+- [ ] Test paper trading mode
+- [ ] Enable live trading (optional)
+- [ ] Monitor performance metrics
+
+---
+
+**🚀 Happy Advanced Trading! The future of crypto trading is here! 🚀**

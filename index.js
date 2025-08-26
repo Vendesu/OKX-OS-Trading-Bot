@@ -3,6 +3,7 @@ const { bip39, BigNumber } = require("@okxweb3/crypto-lib");
 const { EthWallet } = require("@okxweb3/coin-ethereum");
 const fetch = require("node-fetch");
 const crypto = require("crypto");
+const TradingEngine = require("./trading_engine");
 
 // Validate required environment variables
 const REQUIRED_ENV = [
@@ -23,6 +24,7 @@ for (const env of REQUIRED_ENV) {
 // Initialize bot and wallet
 const bot = new Bot(process.env.TELEGRAM_BOT_TOKEN);
 const wallet = new EthWallet();
+const tradingEngine = new TradingEngine();
 
 // Constants
 const API_BASE_URL = "https://www.okx.com";
@@ -31,6 +33,16 @@ const CHAIN_ID = "196";
 // In-memory state management with cleanup
 const userStates = {};
 const USER_STATE_TIMEOUT = 30 * 60 * 1000; // 30 minutes
+
+// Initialize trading engine
+async function initializeTradingEngine() {
+  try {
+    await tradingEngine.initialize();
+    console.log("✅ Trading engine integrated successfully");
+  } catch (error) {
+    console.error("❌ Failed to initialize trading engine:", error);
+  }
+}
 
 // Helper function to update user state with timestamp
 function updateUserState(user, state) {
@@ -245,31 +257,46 @@ async function handleCreateWalletAccount(ctx) {
   }
 }
 
-// Start command handler
+// Start command handler with enhanced trading menu
 bot.command("start", async (ctx) => {
   console.log("Processing start command...");
   try {
     const { from: user } = ctx;
     const walletAccount = await createWalletAccount(user);
     const userAddress = userStates[user.id].address;
+    
     const keyboard = new InlineKeyboard()
-      .text("Check Balance", "check_balance")
+      .text("💰 Check Balance", "check_balance")
       .row()
-      .text("Export Key", "export_key")
+      .text("📊 Market Data", "market_data")
       .row()
-      .text("Create New Wallet", "create_wallet_account")
+      .text("🚀 Trading", "trading_menu")
       .row()
-      .text("Check Transaction Status", "check_status")
+      .text("📈 Portfolio", "portfolio")
       .row()
-      .text("Pin Message", "pin_message")
+      .text("🔔 Price Alerts", "price_alerts")
       .row()
-      .text("Withdraw", "withdraw_OKB")
+      .text("📋 Trading History", "trading_history")
       .row()
-      .text("Deposit", "deposit_OKB");
+      .text("⚙️ Settings", "settings")
+      .row()
+      .text("🔑 Export Key", "export_key")
+      .row()
+      .text("🆕 Create New Wallet", "create_wallet_account");
 
     await sendReply(
       ctx,
-      `*Welcome to your XLayer Trading Bot!*\nYour Wallet Account ID is: \`${walletAccount}\`\n Your Wallet Address is: \`${userAddress}\` \nSelect an option below:`,
+      `*🚀 Welcome to Advanced XLayer Trading Bot!*\n\n` +
+      `*Wallet Info:*\n` +
+      `• Account ID: \`${walletAccount}\`\n` +
+      `• Address: \`${userAddress}\`\n\n` +
+      `*Features:*\n` +
+      `• Real-time price feeds 📊\n` +
+      `• Advanced trading strategies 🤖\n` +
+      `• Portfolio management 💼\n` +
+      `• Price alerts & notifications 🔔\n` +
+      `• Technical analysis indicators 📈\n\n` +
+      `Select an option below:`,
       { reply_markup: keyboard, parse_mode: "Markdown" },
     );
   } catch (error) {
@@ -278,7 +305,7 @@ bot.command("start", async (ctx) => {
   }
 });
 
-// Balance check handler
+// Enhanced balance check with multiple tokens
 async function handleCheckBalance(ctx) {
   console.log("Checking balance...");
   try {
@@ -318,9 +345,27 @@ async function handleCheckBalance(ctx) {
       const formattedBalance = parseFloat(balance).toFixed(8);
       const value = (parseFloat(balance) * parseFloat(tokenPrice)).toFixed(2);
 
+      // Get additional token prices from trading engine
+      let additionalInfo = "";
+      const supportedTokens = ['OKB', 'ETH', 'USDT', 'USDC', 'BTCB'];
+      
+      for (const token of supportedTokens) {
+        if (token !== symbol) {
+          const tokenPrice = tradingEngine.getCurrentPrice(token);
+          if (tokenPrice) {
+            additionalInfo += `\n• ${token}: $${tokenPrice.price.toFixed(4)}`;
+          }
+        }
+      }
+
       await sendReply(
         ctx,
-        `Your XLayer ${symbol} balance:\n${formattedBalance} ${symbol} (USD ${value})`,
+        `*💰 Your XLayer Portfolio Balance*\n\n` +
+        `*${symbol} Balance:*\n` +
+        `• Amount: \`${formattedBalance} ${symbol}\`\n` +
+        `• Value: \`$${value}\`\n\n` +
+        `*Market Prices:*${additionalInfo}`,
+        { parse_mode: "Markdown" }
       );
     } else {
       throw new Error(data.msg || "No balance data received");
@@ -330,6 +375,237 @@ async function handleCheckBalance(ctx) {
     await ctx.reply(
       "An error occurred while checking your balance. Please try again later.",
     );
+  }
+}
+
+// Market data handler
+async function handleMarketData(ctx) {
+  try {
+    const keyboard = new InlineKeyboard()
+      .text("📊 OKB/USDT", "token_price_OKB")
+      .text("📊 ETH/USDT", "token_price_ETH")
+      .row()
+      .text("📊 USDT/USDC", "token_price_USDT")
+      .text("📊 BTCB/USDT", "token_price_BTCB")
+      .row()
+      .text("📈 Technical Analysis", "technical_analysis")
+      .row()
+      .text("🔙 Back to Menu", "start");
+
+    await sendReply(
+      ctx,
+      `*📊 Market Data & Analysis*\n\n` +
+      `Select a token to view real-time data, or choose technical analysis for detailed indicators.`,
+      { reply_markup: keyboard, parse_mode: "Markdown" }
+    );
+  } catch (error) {
+    console.error("Market data error:", error);
+    await ctx.reply("An error occurred while fetching market data.");
+  }
+}
+
+// Token price handler
+async function handleTokenPrice(ctx, symbol) {
+  try {
+    const currentPrice = tradingEngine.getCurrentPrice(symbol);
+    const indicators = tradingEngine.calculateIndicators(symbol);
+    
+    if (!currentPrice) {
+      await ctx.reply(`Price data not available for ${symbol}. Please try again later.`);
+      return;
+    }
+
+    let analysisText = "";
+    if (indicators) {
+      analysisText = `\n\n*📈 Technical Indicators:*\n` +
+        `• RSI: \`${indicators.rsi?.toFixed(2) || 'N/A'}\`\n` +
+        `• SMA(20): \`${indicators.sma20?.toFixed(4) || 'N/A'}\`\n` +
+        `• MACD: \`${indicators.macd?.MACD?.toFixed(6) || 'N/A'}\``;
+    }
+
+    const keyboard = new InlineKeyboard()
+      .text("🔔 Set Price Alert", `set_alert_${symbol}`)
+      .row()
+      .text("📊 View Chart", `view_chart_${symbol}`)
+      .row()
+      .text("🔙 Back", "market_data");
+
+    await sendReply(
+      ctx,
+      `*📊 ${symbol}/USDT Market Data*\n\n` +
+      `*Current Price:* \`$${currentPrice.price.toFixed(4)}\`\n` +
+      `*24h Change:* \`${currentPrice.change24h >= 0 ? '+' : ''}${(currentPrice.change24h * 100).toFixed(2)}%\`\n` +
+      `*24h High:* \`$${currentPrice.high24h.toFixed(4)}\`\n` +
+      `*24h Low:* \`$${currentPrice.low24h.toFixed(4)}\`\n` +
+      `*24h Volume:* \`${currentPrice.volume.toLocaleString()}\`` +
+      analysisText,
+      { reply_markup: keyboard, parse_mode: "Markdown" }
+    );
+  } catch (error) {
+    console.error("Token price error:", error);
+    await ctx.reply("An error occurred while fetching token price.");
+  }
+}
+
+// Trading menu handler
+async function handleTradingMenu(ctx) {
+  try {
+    const keyboard = new InlineKeyboard()
+      .text("📈 Open Position", "open_position")
+      .text("📉 Close Position", "close_position")
+      .row()
+      .text("🔄 Swap Tokens", "swap_tokens")
+      .text("⚖️ Portfolio Rebalance", "rebalance_portfolio")
+      .row()
+      .text("🤖 Auto Trading", "auto_trading")
+      .text("📊 Trading Signals", "trading_signals")
+      .row()
+      .text("🔙 Back to Menu", "start");
+
+    await sendReply(
+      ctx,
+      `*🚀 Advanced Trading Features*\n\n` +
+      `*Available Actions:*\n` +
+      `• Open/Close trading positions\n` +
+      `• Token swaps with DEX integration\n` +
+      `• Automated portfolio rebalancing\n` +
+      `• AI-powered trading signals\n` +
+      `• Risk management tools\n\n` +
+      `Select an option to start trading:`,
+      { reply_markup: keyboard, parse_mode: "Markdown" }
+    );
+  } catch (error) {
+    console.error("Trading menu error:", error);
+    await ctx.reply("An error occurred while opening trading menu.");
+  }
+}
+
+// Portfolio handler
+async function handlePortfolio(ctx) {
+  try {
+    const userId = ctx.from.id;
+    const portfolio = tradingEngine.getUserPortfolio(userId);
+    const summary = tradingEngine.getTradingSummary(userId);
+    
+    const keyboard = new InlineKeyboard()
+      .text("📊 Performance", "portfolio_performance")
+      .text("📈 Open Positions", "open_positions")
+      .row()
+      .text("📉 Closed Positions", "closed_positions")
+      .text("💰 P&L History", "pnl_history")
+      .row()
+      .text("🔙 Back to Menu", "start");
+
+    await sendReply(
+      ctx,
+      `*💼 Your Trading Portfolio*\n\n` +
+      `*Portfolio Value:* \`$${summary.totalValue.toFixed(2)}\`\n` +
+      `*Total P&L:* \`$${summary.totalPnL.toFixed(2)}\`\n` +
+      `*Open Positions:* \`${summary.openPositions}\`\n` +
+      `*Closed Positions:* \`${summary.closedPositions}\`\n\n` +
+      `*Last Updated:* \`${new Date(summary.lastUpdated).toLocaleString()}\``,
+      { reply_markup: keyboard, parse_mode: "Markdown" }
+    );
+  } catch (error) {
+    console.error("Portfolio error:", error);
+    await ctx.reply("An error occurred while fetching portfolio data.");
+  }
+}
+
+// Price alerts handler
+async function handlePriceAlerts(ctx) {
+  try {
+    const userId = ctx.from.id;
+    const userAlerts = Array.from(tradingEngine.alerts.values())
+      .filter(alert => alert.userId === userId && alert.isActive);
+    
+    let alertsText = "";
+    if (userAlerts.length > 0) {
+      alertsText = "\n\n*Active Alerts:*\n";
+      userAlerts.forEach(alert => {
+        alertsText += `• ${alert.symbol} ${alert.condition} $${alert.targetPrice}\n`;
+      });
+    } else {
+      alertsText = "\n\n*No active alerts*";
+    }
+
+    const keyboard = new InlineKeyboard()
+      .text("🔔 Set New Alert", "set_new_alert")
+      .text("❌ Remove Alert", "remove_alert")
+      .row()
+      .text("🔙 Back to Menu", "start");
+
+    await sendReply(
+      ctx,
+      `*🔔 Price Alerts Management*${alertsText}`,
+      { reply_markup: keyboard, parse_mode: "Markdown" }
+    );
+  } catch (error) {
+    console.error("Price alerts error:", error);
+    await ctx.reply("An error occurred while fetching price alerts.");
+  }
+}
+
+// Trading history handler
+async function handleTradingHistory(ctx) {
+  try {
+    const userId = ctx.from.id;
+    const summary = tradingEngine.getTradingSummary(userId);
+    
+    let historyText = "";
+    if (summary.positions.closed.length > 0) {
+      historyText = "\n\n*Recent Trades:*\n";
+      summary.positions.closed.slice(-5).forEach(trade => {
+        const pnlColor = trade.pnl >= 0 ? "🟢" : "🔴";
+        historyText += `${pnlColor} ${trade.symbol} ${trade.side.toUpperCase()} - P&L: $${trade.pnl.toFixed(2)} (${trade.pnlPercentage.toFixed(2)}%)\n`;
+      });
+    } else {
+      historyText = "\n\n*No trading history yet*";
+    }
+
+    const keyboard = new InlineKeyboard()
+      .text("📊 Detailed History", "detailed_history")
+      .text("📈 Performance Chart", "performance_chart")
+      .row()
+      .text("🔙 Back to Menu", "start");
+
+    await sendReply(
+      ctx,
+      `*📋 Trading History & Performance*${historyText}`,
+      { reply_markup: keyboard, parse_mode: "Markdown" }
+    );
+  } catch (error) {
+    console.error("Trading history error:", error);
+    await ctx.reply("An error occurred while fetching trading history.");
+  }
+}
+
+// Settings handler
+async function handleSettings(ctx) {
+  try {
+    const keyboard = new InlineKeyboard()
+      .text("⚙️ Trading Settings", "trading_settings")
+      .text("🔒 Risk Management", "risk_management")
+      .row()
+      .text("📱 Notifications", "notifications")
+      .text("🌐 Language", "language")
+      .row()
+      .text("🔙 Back to Menu", "start");
+
+    await sendReply(
+      ctx,
+      `*⚙️ Bot Settings & Configuration*\n\n` +
+      `*Available Settings:*\n` +
+      `• Trading parameters & limits\n` +
+      `• Risk management rules\n` +
+      `• Notification preferences\n` +
+      `• Language & localization\n\n` +
+      `Configure your trading experience:`,
+      { reply_markup: keyboard, parse_mode: "Markdown" }
+    );
+  } catch (error) {
+    console.error("Settings error:", error);
+    await ctx.reply("An error occurred while opening settings.");
   }
 }
 
@@ -711,8 +987,9 @@ async function handlePinMessage(ctx) {
   }
 }
 
-// Register callback handlers
+// Register callback handlers with new trading features
 const callbackHandlers = {
+  // Basic features
   check_balance: handleCheckBalance,
   deposit_OKB: handleDeposit,
   withdraw_OKB: handleWithdrawalRequest,
@@ -720,6 +997,102 @@ const callbackHandlers = {
   create_wallet_account: handleCreateWalletAccount,
   pin_message: handlePinMessage,
   check_status: handleCheckStatus,
+  
+  // New trading features
+  market_data: handleMarketData,
+  trading_menu: handleTradingMenu,
+  portfolio: handlePortfolio,
+  price_alerts: handlePriceAlerts,
+  trading_history: handleTradingHistory,
+  settings: handleSettings,
+  
+  // Token price handlers
+  token_price_OKB: (ctx) => handleTokenPrice(ctx, 'OKB'),
+  token_price_ETH: (ctx) => handleTokenPrice(ctx, 'ETH'),
+  token_price_USDT: (ctx) => handleTokenPrice(ctx, 'USDT'),
+  token_price_BTCB: (ctx) => handleTokenPrice(ctx, 'BTCB'),
+  
+  // Technical analysis
+  technical_analysis: async (ctx) => {
+    try {
+      const keyboard = new InlineKeyboard()
+        .text("📊 OKB Analysis", "analysis_OKB")
+        .text("📊 ETH Analysis", "analysis_ETH")
+        .row()
+        .text("📊 BTCB Analysis", "analysis_BTCB")
+        .row()
+        .text("🔙 Back", "market_data");
+
+      await sendReply(
+        ctx,
+        `*📈 Technical Analysis*\n\n` +
+        `Select a token to view detailed technical indicators including RSI, MACD, Bollinger Bands, and more.`,
+        { reply_markup: keyboard, parse_mode: "Markdown" }
+      );
+    } catch (error) {
+      console.error("Technical analysis error:", error);
+      await ctx.reply("An error occurred while opening technical analysis.");
+    }
+  },
+  
+  // Portfolio features
+  portfolio_performance: async (ctx) => {
+    try {
+      const userId = ctx.from.id;
+      const summary = tradingEngine.getTradingSummary(userId);
+      
+      const keyboard = new InlineKeyboard()
+        .text("📈 Performance Chart", "performance_chart")
+        .text("📊 Risk Metrics", "risk_metrics")
+        .row()
+        .text("🔙 Back", "portfolio");
+
+      await sendReply(
+        ctx,
+        `*📈 Portfolio Performance*\n\n` +
+        `*Total Return:* \`${summary.totalPnL >= 0 ? '+' : ''}${summary.totalPnL.toFixed(2)}%\`\n` +
+        `*Win Rate:* \`${summary.closedPositions > 0 ? ((summary.positions.closed.filter(p => p.pnl > 0).length / summary.closedPositions) * 100).toFixed(1) : 0}%\`\n` +
+        `*Average Trade:* \`$${(summary.totalPnL / Math.max(summary.closedPositions, 1)).toFixed(2)}\``,
+        { reply_markup: keyboard, parse_mode: "Markdown" }
+      );
+    } catch (error) {
+      console.error("Portfolio performance error:", error);
+      await ctx.reply("An error occurred while fetching performance data.");
+    }
+  },
+  
+  open_positions: async (ctx) => {
+    try {
+      const userId = ctx.from.id;
+      const summary = tradingEngine.getTradingSummary(userId);
+      
+      let positionsText = "";
+      if (summary.positions.open.length > 0) {
+        positionsText = "\n\n*Open Positions:*\n";
+        summary.positions.open.forEach(pos => {
+          const pnlColor = pos.pnl >= 0 ? "🟢" : "🔴";
+          positionsText += `${pnlColor} ${pos.symbol} ${pos.side.toUpperCase()} - P&L: $${pos.pnl.toFixed(2)} (${pos.pnlPercentage.toFixed(2)}%)\n`;
+        });
+      } else {
+        positionsText = "\n\n*No open positions*";
+      }
+
+      const keyboard = new InlineKeyboard()
+        .text("📉 Close Position", "close_position")
+        .text("⚙️ Modify Position", "modify_position")
+        .row()
+        .text("🔙 Back", "portfolio");
+
+      await sendReply(
+        ctx,
+        `*📈 Open Trading Positions*${positionsText}`,
+        { reply_markup: keyboard, parse_mode: "Markdown" }
+      );
+    } catch (error) {
+      console.error("Open positions error:", error);
+      await ctx.reply("An error occurred while fetching open positions.");
+    }
+  }
 };
 
 // Handle callback queries
@@ -764,8 +1137,23 @@ bot.catch((err) => {
   console.error("Bot error:", err);
 });
 
+// Initialize and start the bot
+async function startBot() {
+  try {
+    // Initialize trading engine first
+    await initializeTradingEngine();
+    
+    // Start the bot
+    bot.start();
+    console.log("🚀 Advanced XLayer Trading Bot is running...");
+    
+  } catch (error) {
+    console.error("Failed to start bot:", error);
+    process.exit(1);
+  }
+}
+
 // Start the bot
-bot.start();
-console.log("XLayer Trading bot is running...");
+startBot();
 
 module.exports = bot;

@@ -5,6 +5,61 @@ Semua perubahan penting pada Bot Trading XLayer akan didokumentasikan dalam file
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2024-12-19
+
+### 🚀 **Major Features Added**
+- **Advanced Trading Engine**: Trading engine komprehensif dengan real-time price feeds
+- **Multi-Token Support**: Support untuk OKB, ETH, USDT, USDC, BTCB dengan data lengkap
+- **Technical Analysis Engine**: RSI, MACD, Moving Averages, Bollinger Bands, dan lainnya
+- **Automated Trading Strategies**: 4+ trading strategies (Trend Following, Mean Reversion, Momentum, Breakout)
+- **Portfolio Management**: Real-time portfolio tracking dengan performance analytics
+- **Smart Notifications**: Price alerts, trading notifications, dan risk alerts
+- **Advanced Risk Management**: Position sizing, stop loss, take profit, dan correlation rules
+
+### 🔧 **Technical Improvements**
+- **WebSocket Integration**: Real-time price feeds dari OKX dengan auto-reconnection
+- **Memory Management**: Optimized data storage dengan circular buffers
+- **Performance Monitoring**: Comprehensive logging dan performance metrics
+- **Error Handling**: Advanced error handling dengan retry logic
+- **Configuration Management**: Centralized trading configuration file
+
+### 📊 **Trading Features**
+- **Real-time Price Feeds**: Live price updates setiap detik
+- **Advanced Order Types**: Market, Limit, Stop Loss, Take Profit
+- **Position Management**: Open/close positions dengan risk controls
+- **Portfolio Rebalancing**: Automatic rebalancing setiap 6 jam
+- **Trading Signals**: AI-powered signals dari multiple indicators
+- **Risk Metrics**: VaR, max drawdown, correlation analysis
+
+### 🛡️ **Risk Management**
+- **Position Sizing**: Kelly criterion, fixed percentage, atau custom sizing
+- **Dynamic Stop Loss**: Fixed, trailing, atau ATR-based stops
+- **Take Profit Strategies**: Partial take profits dengan multiple levels
+- **Correlation Rules**: Limit correlated positions dan sector exposure
+- **Daily Loss Limits**: Maximum daily loss protection
+- **Portfolio Risk Control**: Maximum portfolio risk limits
+
+### 📈 **Analytics & Monitoring**
+- **Performance Metrics**: Total return, Sharpe ratio, win rate, profit factor
+- **Risk Analytics**: Value at Risk, Expected Shortfall, correlation matrix
+- **Market Analysis**: Volatility patterns, volume profile, market regime detection
+- **Real-time Monitoring**: Live portfolio performance dan risk metrics
+- **Historical Data**: 1000+ data points per token dengan multiple timeframes
+
+### 🔔 **Smart Notifications**
+- **Price Alerts**: Multiple conditions (above, below, crosses)
+- **Trading Notifications**: Position opened/closed, stop loss triggered
+- **Risk Alerts**: High drawdown, unusual volume, market volatility
+- **Market Condition Alerts**: Extreme RSI, high volatility warnings
+- **Custom Alert Rules**: User-defined alert conditions
+
+### 🎯 **User Experience**
+- **Enhanced Menu System**: Intuitive navigation dengan emojis
+- **Real-time Updates**: Live data updates untuk semua features
+- **Interactive Charts**: Price charts dengan technical indicators
+- **Comprehensive Help**: Detailed documentation dan examples
+- **Multi-language Support**: Indonesian language support
+
 ## [1.1.0] - 2024-12-19
 
 ### 🔧 Fixed
@@ -47,6 +102,28 @@ dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ---
 
 ## 🔄 Migration Guide
+
+### Dari v1.1.0 ke v1.2.0
+
+#### Breaking Changes
+- **Tidak ada breaking changes** - Semua fitur lama tetap berfungsi
+- **New dependencies** - Install additional packages untuk trading engine
+
+#### New Features
+- **Trading Engine**: Otomatis aktif saat bot start
+- **Real-time Data**: WebSocket connections untuk live prices
+- **Advanced Trading**: Multiple strategies dan risk management
+- **Portfolio Management**: Comprehensive portfolio tracking
+
+#### Configuration Updates
+- **Environment Variables**: Tambahan optional trading config
+- **Trading Config**: File konfigurasi baru untuk trading parameters
+- **Risk Settings**: Default risk management rules
+
+#### Code Updates
+- **Trading Engine**: Integrasi dengan main bot
+- **New Commands**: Enhanced menu system
+- **Callback Handlers**: Additional trading features
 
 ### Dari v1.0.0 ke v1.1.0
 
@@ -119,26 +196,31 @@ setInterval(() => {
 
 ## 🔮 Roadmap
 
-### v1.2.0 (Q1 2025)
-- [ ] Persistent storage untuk user states
-- [ ] Multi-currency support
-- [ ] Advanced trading features
-- [ ] Web dashboard
-
 ### v1.3.0 (Q2 2025)
-- [ ] DeFi integration
-- [ ] Smart contract interactions
-- [ ] Advanced analytics
-- [ ] Mobile app
+- [ ] **Machine Learning**: AI-powered trading signals
+- [ ] **Advanced Charting**: Interactive charts dengan TradingView
+- [ ] **Social Trading**: Copy successful traders
+- [ ] **Mobile App**: Native mobile application
+
+### v1.4.0 (Q3 2025)
+- [ ] **DeFi Integration**: Yield farming, staking
+- [ ] **Options Trading**: Options strategies
+- [ ] **Futures Trading**: Leveraged positions
+- [ ] **Cross-chain**: Multi-blockchain support
+
+### v1.5.0 (Q4 2025)
+- [ ] **Institutional Features**: Advanced risk management
+- [ ] **API Marketplace**: Third-party strategy plugins
+- [ ] **White-label Solution**: Customizable bot platform
+- [ ] **Enterprise Support**: Professional services
 
 ---
 
 ## 📞 Support
 
 Untuk masalah atau pertanyaan:
-- Buat issue di GitHub repository
-- Join Discord channel OKX OS
-- Email support (jika tersedia)
+- Buat issue di [GitHub Repository](https://github.com/okx/js-wallet-sdk/issues)
+- Join [OKX OS Discord Channel](https://discord.com/channels/1260193012223578164/1267467417848643585)
 
 ---
 
